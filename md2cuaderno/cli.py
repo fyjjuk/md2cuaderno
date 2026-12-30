@@ -97,6 +97,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         from .studio.server import main as studio_main
         return studio_main(argv_list[1:])
 
+    if argv_list and argv_list[0] == "calibrate-sheet":
+        from .calibration import generate_universal_calibration_pdf
+
+        parser = argparse.ArgumentParser(
+            prog="md2cuaderno calibrate-sheet",
+            description="Genera el PDF Universal de Ajuste (100x100 mm) para calibrar tu cuaderno e impresora.",
+        )
+        parser.add_argument("--faces", type=int, default=2, help="Número de caras/páginas (1, 2, 4, ...)")
+        parser.add_argument("-o", "--output", default="ajuste_universal.pdf", help="Ruta del PDF de salida")
+        args = parser.parse_args(argv_list[1:])
+        generate_universal_calibration_pdf(num_faces=args.faces, output_path=args.output)
+        print(f"==> PDF Universal de Ajuste ({args.faces} caras) generado en: {args.output}")
+        return 0
+
     parser = argparse.ArgumentParser(
         prog="md2cuaderno",
         description="md2cuaderno: Convierte archivos Markdown en PDFs manuscritos calibrados para cuaderno físico.",

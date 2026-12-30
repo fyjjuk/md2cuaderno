@@ -81,13 +81,15 @@ Abre `http://127.0.0.1:1472` en tu navegador para:
 2. **Compilador**: edita Markdown y visualiza el PDF compilado en tiempo real.
 3. **Glosario de Prefijos**: personaliza prefijos y colores de tinta.
 
-### 4. Generar hoja de calibración física
+### 4. Generar el PDF Universal de Ajuste y Calibrar un Perfil
+
+Puedes crear un perfil calibrado para cualquier cuaderno e impresora siguiendo el asistente visual en Studio (`md2cuaderno studio`) o generando primero el PDF Universal desde la terminal:
 
 ```bash
-.venv/bin/python resources/calibration/make_calibration.py
+.venv/bin/md2cuaderno calibrate-sheet --faces 2 -o ajuste_universal.pdf
 ```
 
-Genera `calibracion_regla_color.pdf` con reglas milimetradas vectoriales, cuadro de control `100 mm × 100 mm` y muestras de colorimetría de bolígrafo azul y rojo.
+Consulta el tutorial completo paso a paso en [docs/calibracion-perfil.md](docs/calibracion-perfil.md).
 
 ---
 

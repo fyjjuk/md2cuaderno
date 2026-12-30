@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import base64
 import json
 import logging
 import os
@@ -20,6 +21,11 @@ from urllib.parse import parse_qs, urlparse
 
 import pymupdf
 
+from ..calibration import (
+    UNIVERSAL_BOX_MM,
+    compute_mold_calibration,
+    generate_universal_calibration_pdf,
+)
 from ..glossary import Glossary
 from ..paths import (
     CALIBRATION_DIR,
@@ -34,7 +40,8 @@ from ..pipeline import compile_markdown
 
 logger = logging.getLogger(__name__)
 
-MAX_REQUEST_BYTES = 5 * 1024 * 1024  # 5 MiB
+MAX_REQUEST_BYTES = 5 * 1024 * 1024  # 5 MiB for JSON requests
+MAX_SCAN_UPLOAD_BYTES = 80 * 1024 * 1024  # 80 MiB for scanned PDFs
 MAX_CACHED_PDFS = 20
 _COMPILE_SEMAPHORE = threading.Semaphore(2)
 _CACHE_LOCK = threading.Lock()
@@ -110,12 +117,12 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _read_json(self):
+    def _read_json(self, max_bytes: int = MAX_REQUEST_BYTES):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError as exc:
             raise ValueError("Invalid Content-Length") from exc
-        if length < 0 or length > MAX_REQUEST_BYTES:
+        if length < 0 or length > max_bytes:
             raise ValueError("Request payload too large")
         raw = self.rfile.read(length) if length > 0 else b"{}"
         return json.loads(raw.decode("utf-8"))
@@ -167,6 +174,23 @@ class StudioHandler(BaseHTTPRequestHandler):
 
         elif parsed.path == "/api/calibrations":
             self._send_json(_list_relative_files(CALIBRATION_DIR, "*.pdf"))
+
+        elif parsed.path == "/api/universal_calibration_pdf":
+            try:
+                faces = max(1, min(8, int(qs.get("faces", ["2"])[0])))
+            except ValueError:
+                faces = 2
+            pdf_bytes = generate_universal_calibration_pdf(num_faces=faces)
+            filename = f"md2cuaderno_ajuste_universal_{faces}caras.pdf"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Length", str(len(pdf_bytes)))
+            self.end_headers()
+            self.wfile.write(pdf_bytes)
+
+        elif parsed.path == "/api/universal_box_spec":
+            self._send_json(UNIVERSAL_BOX_MM)
 
         elif parsed.path == "/api/calibration_info":
             req = qs.get("file", [""])[0]
@@ -252,10 +276,60 @@ class StudioHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+
+        if parsed.path == "/api/upload_scan":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > MAX_SCAN_UPLOAD_BYTES:
+                    self._send_json({"error": "Archivo demasiado grande (máx. 80 MB) o vacío"}, 400)
+                    return
+                content_type = self.headers.get("Content-Type", "")
+                if "application/json" in content_type:
+                    payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                    raw_name = str(payload.get("filename", "escaneo_calibracion.pdf"))
+                    pdf_bytes = base64.b64decode(payload.get("data_b64", ""))
+                else:
+                    raw_name = self.headers.get("X-Filename", "escaneo_calibracion.pdf")
+                    pdf_bytes = self.rfile.read(length)
+
+                if not pdf_bytes.startswith(b"%PDF-"):
+                    self._send_json({"error": "El archivo subido no es un PDF válido"}, 400)
+                    return
+
+                stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", Path(raw_name).stem).strip("_") or f"scan_{uuid.uuid4().hex[:6]}"
+                CALIBRATION_DIR.mkdir(parents=True, exist_ok=True)
+                target = CALIBRATION_DIR / f"{stem}.pdf"
+                target.write_bytes(pdf_bytes)
+                rel = str(target.relative_to(PROJECT_ROOT))
+                self._send_json({"ok": True, "file": rel})
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, 400)
+            return
+
         try:
             data = self._read_json()
         except ValueError as exc:
             self._send_json({"error": str(exc)}, 400)
+            return
+
+        if parsed.path == "/api/compute_calibration":
+            try:
+                res = compute_mold_calibration(
+                    box_p1=(float(data["box_p1"]["x"]), float(data["box_p1"]["y"])),
+                    box_p2=(float(data["box_p2"]["x"]), float(data["box_p2"]["y"])),
+                    grid_p1=(float(data["grid_p1"]["x"]), float(data["grid_p1"]["y"])),
+                    grid_p2=(float(data["grid_p2"]["x"]), float(data["grid_p2"]["y"])),
+                    num_cols=int(data["num_cols"]),
+                    num_rows=int(data["num_rows"]),
+                    img_width_px=float(data.get("img_width_px", 0)),
+                    img_height_px=float(data.get("img_height_px", 0)),
+                    pad_cells=int(data.get("pad_cells", 1)),
+                    page_index=int(data.get("page_index", 1)),
+                    nominal_cell_mm=float(data["nominal_cell_mm"]) if data.get("nominal_cell_mm") else None,
+                )
+                self._send_json(res)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, 400)
             return
 
         if parsed.path == "/api/save_new_profile":
@@ -268,18 +342,23 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             out_path = PROFILES_DIR / f"{raw_id}.json"
             model_pdf = str(data.get("model_pdf", ""))
+            hw_in = data.get("hardware_calibration") or {}
+            hw_offset = hw_in.get("print_offset_mm") or {}
             profile_obj = {
                 "profile_name": str(data.get("profile_name", raw_id)),
                 "paper_type": str(data.get("paper_type", "cuadriculado_custom")),
                 "model_pdf": model_pdf,
                 "hardware_calibration": {
                     "source_file": os.path.basename(model_pdf),
-                    "resolution_dpi": 300,
-                    "scale_x": 1.00161,
-                    "scale_y": 1.00245,
-                    "pixels_per_mm_x": 11.83,
-                    "pixels_per_mm_y": 11.84,
-                    "print_offset_mm": {"x": -0.73, "y": -1.29},
+                    "resolution_dpi": int(hw_in.get("resolution_dpi", 300)),
+                    "scale_x": float(hw_in.get("scale_x", 1.0)),
+                    "scale_y": float(hw_in.get("scale_y", 1.0)),
+                    "pixels_per_mm_x": float(hw_in.get("px_per_mm_x", hw_in.get("pixels_per_mm_x", 11.81))),
+                    "pixels_per_mm_y": float(hw_in.get("px_per_mm_y", hw_in.get("pixels_per_mm_y", 11.81))),
+                    "print_offset_mm": {
+                        "x": float(hw_offset.get("x", 0.0)),
+                        "y": float(hw_offset.get("y", 0.0)),
+                    },
                     "printer_min_non_printable_margin_mm": 4.0,
                 },
                 "colorimetry": {
