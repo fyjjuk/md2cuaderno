@@ -1,0 +1,345 @@
+@page {
+  size: 210mm 297mm;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.page {
+  --row: var(--profile-row-mm, 6.02mm);
+  width: 210mm;
+  height: 297mm;
+  max-height: 297mm;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+  font-family: 'Reenie Beanie', 'Caveat', cursive, sans-serif;
+  font-size: 20px;
+  line-height: var(--row);
+  color: var(--ink-blue, #1e3a8a);
+  overflow: hidden;
+  background-repeat: no-repeat;
+  background-size: 210mm 297mm;
+}
+
+.page.hw-calibrated {
+  transform-origin: top left;
+  transform: translate(var(--hw-offset-x, 0mm), var(--hw-offset-y, 0mm)) scale(var(--hw-scale-x, 1), var(--hw-scale-y, 1));
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Reenie Beanie', 'Caveat', cursive, sans-serif;
+  color: var(--heading-color, #dc2626);
+  font-weight: normal;
+  text-shadow: 0.22px 0.15px 0.25px var(--heading-color, #dc2626);
+  margin-top: var(--row);
+  margin-bottom: 0;
+  line-height: var(--row);
+}
+
+h1 {
+  font-size: 26px;
+  line-height: var(--row);
+  display: inline-block;
+  width: fit-content;
+  position: relative;
+  padding-right: 0;
+  padding-bottom: 2px;
+}
+
+h1 .hand-underline {
+  display: block;
+  width: auto;
+  height: 6px;
+  overflow: visible;
+  margin-top: -1px;
+  pointer-events: none;
+}
+
+h2 { font-size: 24px; }
+h3 { font-size: 21px; }
+h4 { font-size: 20px; text-decoration: none; }
+
+strong, b {
+  font-weight: normal;
+  text-shadow: 0.24px 0 0 currentColor;
+}
+
+hr {
+  display: none !important;
+}
+
+.half-left {
+  width: 48%;
+  padding-right: 6px;
+  box-sizing: border-box;
+}
+
+.page-break {
+  height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+p {
+  margin-top: 0;
+  margin-bottom: var(--row);
+  text-align: justify;
+  color: var(--body-color, #1e3a8a);
+}
+
+ul, ol {
+  margin-top: 0;
+  margin-bottom: var(--row);
+  padding-left: 20px;
+  color: var(--body-color, #1e3a8a);
+}
+
+li {
+  margin-bottom: 0;
+}
+
+.grafico-box {
+  text-align: center;
+  margin: 4px 0;
+}
+
+.grafico-box.plot-align-center {
+  text-align: center;
+  margin: var(--row) auto;
+  clear: both;
+}
+
+.grafico-box.plot-align-left {
+  float: left;
+  margin: 0 14px var(--row) 0;
+}
+
+.grafico-box.plot-align-right {
+  float: right;
+  margin: 0 0 var(--row) 14px;
+}
+
+.plot-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 8px;
+  clear: both;
+  margin: var(--row) 0;
+}
+
+.plot-row .grafico-box.plot-align-inline {
+  margin: 0;
+  flex: 1 1 0;
+  text-align: center;
+}
+
+.katex-display, table {
+  clear: both;
+}
+
+blockquote {
+  color: var(--ink-black, #111827) !important;
+  margin: 2px 0 4px 0;
+  padding: 0;
+  border-left: none;
+  font-style: normal;
+}
+
+blockquote p, .enunciado p, .teorema p, .proposicion p, .definicion p, .ejemplo p {
+  color: var(--ink-black, #111827) !important;
+  margin-top: 1px;
+  margin-bottom: 3px;
+}
+
+blockquote ul, blockquote ol, .enunciado ul, .enunciado ol,
+blockquote li, .enunciado li {
+  color: var(--ink-black, #111827) !important;
+}
+
+/* KaTeX handwritten font overrides and color inheritance */
+.katex {
+  font-size: 0.90em !important;
+  line-height: 1 !important;
+  color: inherit !important;
+}
+
+.katex-display {
+  margin: 0 0 0 12mm !important;
+  text-align: left !important;
+  color: inherit !important;
+}
+
+.katex-display > .katex {
+  text-align: left !important;
+  color: inherit !important;
+}
+
+.katex .mathnormal,
+.katex .mord,
+.katex .mop,
+.katex .mbin,
+.katex .mrel,
+.katex .mtext,
+.katex .minner {
+  font-family: 'Reenie Beanie', 'Caveat', cursive !important;
+  color: inherit !important;
+}
+
+.katex .mtext,
+.katex .text,
+.katex .mord.text,
+.katex .mord.text .mord {
+  word-spacing: 0.35em !important;
+  white-space: nowrap !important;
+}
+
+.katex svg, .katex .rule, .katex .frac-line {
+  border-color: currentColor !important;
+  stroke: currentColor !important;
+  fill: currentColor !important;
+}
+
+.grafico-box img {
+  max-height: 155px;
+  max-width: 85%;
+  object-fit: contain;
+  background: transparent;
+  mix-blend-mode: multiply;
+  padding: 1px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 var(--row) 0;
+  font-size: 19px;
+  line-height: var(--row);
+  filter: url(#ink-texture-table);
+}
+
+th, td {
+  border: 1px solid var(--ink-blue, #1e3a8a);
+  height: calc(var(--row) - 1px);
+  line-height: calc(var(--row) - 2px);
+  padding: 0 5px;
+  text-align: left;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+th {
+  color: var(--ink-red, #dc2626);
+  font-weight: normal;
+  text-shadow: 0.24px 0 0 currentColor;
+}
+
+.diagram-with-table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  clear: both;
+  margin: var(--row) 0;
+}
+
+.diagram-with-table .diagram-figure {
+  flex: 1 1 56%;
+  text-align: center;
+}
+
+.diagram-with-table .diagram-figure img {
+  max-height: 165px;
+  max-width: 100%;
+  object-fit: contain;
+  background: transparent;
+  mix-blend-mode: multiply;
+}
+
+.diagram-with-table .diagram-side-table {
+  flex: 0 1 40%;
+}
+
+.diagram-with-table .diagram-side-table table {
+  margin-bottom: 0;
+  font-size: 18px;
+}
+
+.diagram-title {
+  color: var(--ink-red, #dc2626);
+  font-size: 20px;
+  line-height: var(--row);
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.mermaid-box {
+  text-align: center;
+  margin: calc(var(--row) * 0.6) auto;
+  clear: both;
+}
+
+.mermaid-box svg {
+  max-width: 96%;
+  height: auto;
+  max-height: 220px;
+}
+
+code {
+  font-family: 'Reenie Beanie', 'Caveat', monospace;
+  color: var(--ink-red, #dc2626);
+  font-size: 19px;
+}
+
+pre {
+  margin: calc(var(--row) * 0.5) 0;
+  padding: 6px 10px;
+  border-left: 1.5px dashed var(--ink-blue, #1e3a8a);
+  background: transparent;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.15;
+  clear: both;
+}
+
+pre code {
+  font-family: 'Caveat', 'Reenie Beanie', monospace;
+  color: var(--ink-black, #111827);
+  font-size: 14.5px;
+  display: block;
+}
+
+pre code.language-mermaid {
+  color: var(--ink-green, #15803d);
+  font-size: 14px;
+}
+
+.prefix-label {
+  font-weight: normal;
+}
+
+/* InkNoiseEngine glyphs */
+.ink-glyph {
+  display: inline-block;
+  vertical-align: baseline;
+  white-space: pre;
+  will-change: transform, opacity;
+}
+
+.katex .ink-glyph,
+.katex-display .ink-glyph {
+  display: inline !important;
+  transform: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}

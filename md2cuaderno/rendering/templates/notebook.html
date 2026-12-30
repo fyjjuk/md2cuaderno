@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="__KATEX_CSS_URI__">
+<link rel="stylesheet" href="__NOTEBOOK_CSS_URI__">
+<script src="__KATEX_JS_URI__"></script>
+<script src="__AUTO_RENDER_JS_URI__"></script>
+<script src="__MERMAID_JS_URI__"></script>
+<script src="__INK_NOISE_JS_URI__"></script>
+<script src="__PAGINATOR_JS_URI__"></script>
+<style>
+  @font-face {
+    font-family: 'Reenie Beanie';
+    src: url('data:font/truetype;charset=utf-8;base64,__FONT_B64__') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+  }
+  __CAVEAT_FONT_FACE__
+  :root {
+    --profile-row-mm: __ROW_HEIGHT_MM__mm;
+    --ink-blue: __INK_BLUE__;
+    --ink-red: __INK_RED__;
+    --ink-black: __INK_BLACK__;
+    --ink-green: __INK_GREEN__;
+    --body-color: __BODY_COLOR__;
+    --heading-color: __HEADING_COLOR__;
+    --hw-scale-x: __HW_SCALE_X__;
+    --hw-scale-y: __HW_SCALE_Y__;
+    --hw-offset-x: __HW_OFFSET_X__mm;
+    --hw-offset-y: __HW_OFFSET_Y__mm;
+  }
+  /* Glossary custom prefix styles */
+__GLOSSARY_CSS__
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;overflow:hidden" aria-hidden="true">
+    <defs>
+      <filter id="ink-texture-blue" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="__TURB_FREQ__" numOctaves="__TURB_OCTAVES__" seed="__NOISE_SEED__" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="__DISP_SCALE__" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="ink-texture-red" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="__TURB_FREQ__" numOctaves="__TURB_OCTAVES__" seed="__NOISE_SEED_1__" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="__DISP_SCALE__" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="ink-texture-black" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="__TURB_FREQ__" numOctaves="__TURB_OCTAVES__" seed="__NOISE_SEED_2__" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="__DISP_SCALE__" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="ink-texture-table" x="-2%" y="-4%" width="104%" height="108%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="2" seed="__NOISE_SEED_7__" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <div id="raw-content" style="display: none;">
+    __HTML_BODY__
+  </div>
+
+  <script>
+    window.processFinished = false;
+    window.overflowAuditReport = [];
+    const CONFIG = {
+      molds: __MOLDS_JSON__,
+      isPreview: __PREVIEW_FLAG__,
+      previewPages: __PREVIEW_PAGES_JSON__,
+      noise: __NOISE_JSON__,
+      applyHardwareCalibration: __APPLY_HW_CAL__,
+      inkBlue: "__INK_BLUE__",
+      inkRed: "__INK_RED__"
+    };
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      const raw = document.getElementById('raw-content');
+      raw.style.display = 'block';
+      raw.style.visibility = 'hidden';
+
+      renderMathInElement(raw, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false
+      });
+
+      if (window.mermaid && raw.querySelectorAll('.mermaid').length > 0) {
+        try {
+          mermaid.initialize({
+            startOnLoad: false,
+            look: 'handDrawn',
+            theme: 'base',
+            fontFamily: "'Caveat', 'Reenie Beanie', cursive",
+            themeVariables: {
+              background: 'transparent',
+              primaryColor: '#ffffff',
+              primaryTextColor: CONFIG.inkBlue,
+              primaryBorderColor: CONFIG.inkBlue,
+              lineColor: CONFIG.inkRed,
+              secondaryColor: '#ffffff',
+              tertiaryColor: '#ffffff',
+              actorBkg: '#ffffff',
+              actorBorder: CONFIG.inkBlue,
+              actorTextColor: CONFIG.inkBlue,
+              signalColor: CONFIG.inkRed,
+              signalTextColor: CONFIG.inkBlue,
+              fontSize: '15px'
+            }
+          });
+          await mermaid.run({ nodes: raw.querySelectorAll('.mermaid') });
+        } catch (err) {
+          console.warn('Mermaid render warning:', err);
+        }
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      raw.style.visibility = 'visible';
+
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      window.NotebookPaginator.layout(CONFIG);
+      window.InkNoiseEngine.run(CONFIG.noise);
+      window.overflowAuditReport = window.NotebookPaginator.audit();
+
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.processFinished = true;
+    });
+  </script>
+</body>
+</html>

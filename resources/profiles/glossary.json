@@ -1,0 +1,109 @@
+{
+  "defaults": {
+    "body_color": "#1e3a8a",
+    "heading_color": "#dc2626",
+    "accent_color": "#15803d"
+  },
+  "prefixes": [
+    {
+      "prefix": "Def:",
+      "name": "definicion",
+      "color": "#111827",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "Teo:",
+      "name": "teorema",
+      "color": "#111827",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "Prop:",
+      "name": "proposicion",
+      "color": "#111827",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "Ej:",
+      "name": "ejemplo",
+      "color": "#15803d",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "Obs:",
+      "name": "observacion",
+      "color": "#dc2626",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "Nota:",
+      "name": "nota",
+      "color": "#dc2626",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": true,
+      "underline": false
+    },
+    {
+      "prefix": "Sol:",
+      "name": "solucion",
+      "color": "#1e3a8a",
+      "border_left": "",
+      "bold_prefix": true,
+      "strip_prefix": false,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": ">>",
+      "name": "destacado",
+      "color": "#dc2626",
+      "border_left": "",
+      "bold_prefix": false,
+      "strip_prefix": true,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "N:",
+      "name": "tinta_negra",
+      "color": "#111827",
+      "border_left": "",
+      "bold_prefix": false,
+      "strip_prefix": true,
+      "italic": false,
+      "underline": false
+    },
+    {
+      "prefix": "V:",
+      "name": "tinta_verde",
+      "color": "#15803d",
+      "border_left": "",
+      "bold_prefix": false,
+      "strip_prefix": true,
+      "italic": false,
+      "underline": false
+    }
+  ]
+}

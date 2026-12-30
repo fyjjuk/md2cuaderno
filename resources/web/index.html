@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>md2cuaderno | Calibrador y Studio</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155;
+    --accent: #3b82f6; --accent-hover: #2563eb; --text: #f8fafc; --muted: #94a3b8; --green: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  main { flex: 1; display: flex; overflow: hidden; }
+  .panel { display: none; width: 100%; height: 100%; padding: 16px; gap: 16px; }
+  .panel.active { display: flex; }
+  .col { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .col-left { width: 420px; flex-shrink: 0; }
+  .col-right { flex: 1; align-items: center; justify-content: flex-start; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 7px; border-radius: 6px; font-size: 13px; }
+  textarea { font-family: monospace; resize: vertical; min-height: 220px; flex: 1; }
+  button.primary { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  iframe { width: 100%; height: 100%; border: none; border-radius: 6px; background: #fff; }
+  canvas { border: 1px solid var(--border); border-radius: 6px; cursor: crosshair; max-width: 100%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+  .status { font-size: 12px; color: #93c5fd; min-height: 18px; }
+  .hint { font-size: 12px; color: var(--muted); background: var(--bg); padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
+  .mold-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mold-pill { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; font-size: 12px; }
+  .mold-pill.active { border-color: var(--green); color: #fff; background: #14532d; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>md2cuaderno</strong> <span style="color:var(--muted);font-size:12px;">Calibrador de Cuadrícula &amp; Studio</span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('calibrate', this)">Crear Perfil (Esquinas)</button>
+    <button class="tab" onclick="showTab('compile', this)">Compilador</button>
+    <button class="tab" onclick="showTab('glossary', this)">Glosario de Prefijos</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: INTERACTIVE GRID CALIBRATOR -->
+  <section id="tab-calibrate" class="panel active">
+    <div class="col col-left">
+      <div class="hint">
+        <strong>Cómo calibrar:</strong> Selecciona un PDF escaneado, indica el número de columnas y filas (ej. <code>3x3</code> para un bloque de muestra o <code>29x41</code> para toda la hoja) y haz clic en la <strong>esquina superior izquierda</strong> y la <strong>esquina inferior derecha</strong> de la cuadrícula.
+      </div>
+      <div>
+        <label>PDF de calibración (<code>calibracion/</code>)</label>
+        <select id="calPdf" onchange="loadCalPdfInfo()"></select>
+      </div>
+      <div class="row">
+        <div>
+          <label>Nombre del nuevo perfil (ID)</label>
+          <input id="newProfileId" value="nuevo_perfil" placeholder="ej. justus_2caras">
+        </div>
+        <div>
+          <label>Caras / Moldes</label>
+          <select id="numFaces" onchange="initMoldsState()">
+            <option value="2">2 caras (Frente / Reverso)</option>
+            <option value="4">4 caras</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label>Cara actual a calibrar</label>
+        <div id="moldPills" class="mold-pills"></div>
+      </div>
+      <div class="row">
+        <div><label>Columnas (X) seleccionadas</label><input type="number" id="calCols" value="3" min="1" oninput="recomputeCurrentMold()"></div>
+        <div><label>Filas (Y) seleccionadas</label><input type="number" id="calRows" value="3" min="1" oninput="recomputeCurrentMold()"></div>
+      </div>
+      <div class="row">
+        <div><label>Margen interno (celdas)</label><input type="number" id="padCells" value="1" min="0" max="5" oninput="recomputeCurrentMold()"></div>
+        <div><label>Página del PDF</label><input type="number" id="pdfPageNum" value="1" min="1" onchange="loadCalCanvas()"></div>
+      </div>
+      <div class="row">
+        <button class="secondary" onclick="resetCorners()">Limpiar Esquinas</button>
+        <button class="primary" onclick="saveNewProfile()">Guardar Nuevo Perfil</button>
+      </div>
+      <div id="calMetrics" class="hint" style="font-family:monospace;font-size:11px;">Esperando 2 clics en el lienzo...</div>
+      <div id="calStatus" class="status"></div>
+    </div>
+    <div class="col col-right">
+      <canvas id="calCanvas"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 2: COMPILE -->
+  <section id="tab-compile" class="panel">
+    <div class="col col-left">
+      <div class="row">
+        <div><label>Archivo de entrada</label><select id="inputFile" onchange="loadInputFile()"></select></div>
+        <div><label>Perfil</label><select id="profileSelect"></select></div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Motor Gráfico</label>
+          <select id="plotEngine">
+            <option value="notebook">Notebook (2D/3D)</option>
+            <option value="xkcd">XKCD</option>
+            <option value="clean">Clean</option>
+          </select>
+        </div>
+        <div>
+          <label>Ruido de Tinta</label>
+          <select id="noiseLevel">
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+            <option value="high">High</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+      </div>
+      <label><input type="checkbox" id="previewMode" checked style="width:auto;margin-right:6px;">Modo Preview (fondo escaneado)</label>
+      <label>Markdown</label>
+      <textarea id="mdContent" placeholder="Escribe o selecciona un archivo Markdown..."></textarea>
+      <button class="primary" onclick="compilePdf()">Compilar PDF</button>
+      <div id="compileStatus" class="status"></div>
+    </div>
+    <div class="col col-right" style="align-items:stretch;">
+      <iframe id="pdfViewer"></iframe>
+    </div>
+  </section>
+
+  <!-- TAB 3: GLOSSARY -->
+  <section id="tab-glossary" class="panel">
+    <div class="col col-right" style="align-items:stretch;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Reglas de Prefijos</h3>
+        <button class="primary" onclick="saveGlossary()">Guardar Glosario</button>
+      </div>
+      <table>
+        <thead><tr><th>Prefijo</th><th>Nombre</th><th>Color</th><th>Borde Izq.</th><th>Negrita</th><th>Ocultar Prefijo</th><th></th></tr></thead>
+        <tbody id="glossaryBody"></tbody>
+      </table>
+      <button class="secondary" onclick="addGlossaryRow()" style="width:180px;">+ Añadir Prefijo</button>
+      <div id="glossaryStatus" class="status"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+let glossaryData = { defaults: {}, prefixes: [] };
+let calInfo = null;
+let calImg = null;
+let corners = []; // [{x, y}] in image pixels
+let currentMoldIdx = 1;
+let moldsState = {};
+
+function showTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+async function init() {
+  const [inputs, profiles, cals, glossary] = await Promise.all([
+    fetch('/api/inputs').then(r => r.json()),
+    fetch('/api/profiles').then(r => r.json()),
+    fetch('/api/calibrations').then(r => r.json()),
+    fetch('/api/glossary').then(r => r.json()),
+  ]);
+  document.getElementById('inputFile').innerHTML = '<option value="">-- Manual --</option>' + inputs.map(f => `<option value="${f}">${f}</option>`).join('');
+  document.getElementById('profileSelect').innerHTML = profiles.map(p => `<option value="${p}">${p}</option>`).join('');
+  document.getElementById('calPdf').innerHTML = cals.map(c => `<option value="${c}">${c}</option>`).join('');
+  glossaryData = glossary;
+  renderGlossary();
+  initMoldsState();
+  if (cals.length) loadCalPdfInfo();
+}
+
+function initMoldsState() {
+  const n = parseInt(document.getElementById('numFaces').value, 10);
+  moldsState = {};
+  for (let i = 1; i <= n; i++) moldsState[i] = null;
+  currentMoldIdx = 1;
+  renderMoldPills();
+}
+
+function renderMoldPills() {
+  const n = parseInt(document.getElementById('numFaces').value, 10);
+  const el = document.getElementById('moldPills');
+  el.innerHTML = '';
+  for (let i = 1; i <= n; i++) {
+    const b = document.createElement('button');
+    b.className = 'mold-pill' + (i === currentMoldIdx ? ' active' : '');
+    b.textContent = `Cara ${i}` + (moldsState[i] ? ' ✓' : '');
+    b.onclick = () => {
+      currentMoldIdx = i;
+      document.getElementById('pdfPageNum').value = i;
+      corners = [];
+      renderMoldPills();
+      loadCalCanvas();
+    };
+    el.appendChild(b);
+  }
+}
+
+async function loadCalPdfInfo() {
+  const f = document.getElementById('calPdf').value;
+  if (!f) return;
+  calInfo = await fetch('/api/calibration_info?file=' + encodeURIComponent(f)).then(r => r.json());
+  loadCalCanvas();
+}
+
+function loadCalCanvas() {
+  const f = document.getElementById('calPdf').value;
+  const pg = document.getElementById('pdfPageNum').value || 1;
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    calImg = img;
+    const canvas = document.getElementById('calCanvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    drawCanvas();
+  };
+  img.src = `/api/calibration_page?file=${encodeURIComponent(f)}&page=${pg}&t=${Date.now()}`;
+}
+
+function resetCorners() {
+  corners = [];
+  document.getElementById('calMetrics').textContent = 'Esperando 2 clics en el lienzo...';
+  drawCanvas();
+}
+
+document.getElementById('calCanvas').addEventListener('click', (e) => {
+  if (!calImg) return;
+  const canvas = e.target;
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  if (corners.length >= 2) corners = [];
+  corners.push({ x, y });
+  recomputeCurrentMold();
+  drawCanvas();
+});
+
+function recomputeCurrentMold() {
+  if (corners.length < 2 || !calImg || !calInfo) return;
+  const pgIdx = Math.max(0, Math.min(calInfo.pages.length - 1, (parseInt(document.getElementById('pdfPageNum').value, 10) || 1) - 1));
+  const pgDim = calInfo.pages[pgIdx];
+  const pxToMmX = pgDim.width_mm / calImg.width;
+  const pxToMmY = pgDim.height_mm / calImg.height;
+
+  const x1 = Math.min(corners[0].x, corners[1].x) * pxToMmX;
+  const x2 = Math.max(corners[0].x, corners[1].x) * pxToMmX;
+  const y1 = Math.min(corners[0].y, corners[1].y) * pxToMmY;
+  const y2 = Math.max(corners[0].y, corners[1].y) * pxToMmY;
+
+  const cols = Math.max(1, parseInt(document.getElementById('calCols').value, 10) || 1);
+  const rows = Math.max(1, parseInt(document.getElementById('calRows').value, 10) || 1);
+  const pad = Math.max(0, parseInt(document.getElementById('padCells').value, 10) || 0);
+
+  const colW = (x2 - x1) / cols;
+  const rowH = (y2 - y1) / rows;
+
+  const leftMm = +(x1 + pad * colW).toFixed(2);
+  const rightMm = +((pgDim.width_mm - x2) + pad * colW).toFixed(2);
+  const topMm = +(y1 + pad * rowH).toFixed(2);
+  const bottomMm = +((pgDim.height_mm - y2) + pad * rowH).toFixed(2);
+
+  moldsState[currentMoldIdx] = {
+    page_index: currentMoldIdx,
+    top_mm: topMm,
+    bottom_mm: bottomMm,
+    left_mm: leftMm,
+    right_mm: rightMm,
+    row_height_mm: +rowH.toFixed(3),
+    col_width_mm: +colW.toFixed(3),
+    grid_width_mm: +(pgDim.width_mm - leftMm - rightMm).toFixed(2),
+    grid_height_mm: +(pgDim.height_mm - topMm - bottomMm).toFixed(2),
+    num_rows: Math.max(1, rows - 2 * pad),
+    num_cols: Math.max(1, cols - 2 * pad),
+  };
+
+  document.getElementById('calMetrics').textContent =
+    `Cara ${currentMoldIdx} | cel=${colW.toFixed(2)}x${rowH.toFixed(2)}mm | top=${topMm} bottom=${bottomMm} left=${leftMm} right=${rightMm}`;
+  renderMoldPills();
+}
+
+function drawCanvas() {
+  const canvas = document.getElementById('calCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (calImg) ctx.drawImage(calImg, 0, 0);
+
+  corners.forEach((pt, i) => {
+    ctx.fillStyle = i === 0 ? '#ef4444' : '#22c55e';
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (corners.length === 2) {
+    const x1 = Math.min(corners[0].x, corners[1].x);
+    const x2 = Math.max(corners[0].x, corners[1].x);
+    const y1 = Math.min(corners[0].y, corners[1].y);
+    const y2 = Math.max(corners[0].y, corners[1].y);
+    const cols = Math.max(1, parseInt(document.getElementById('calCols').value, 10) || 1);
+    const rows = Math.max(1, parseInt(document.getElementById('calRows').value, 10) || 1);
+    const dx = (x2 - x1) / cols;
+    const dy = (y2 - y1) / rows;
+
+    ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+    ctx.lineWidth = 1.5;
+    for (let c = 0; c <= cols; c++) {
+      ctx.beginPath(); ctx.moveTo(x1 + c * dx, y1); ctx.lineTo(x1 + c * dx, y2); ctx.stroke();
+    }
+    for (let r = 0; r <= rows; r++) {
+      ctx.beginPath(); ctx.moveTo(x1, y1 + r * dy); ctx.lineTo(x2, y1 + r * dy); ctx.stroke();
+    }
+  }
+}
+
+async function saveNewProfile() {
+  const id = document.getElementById('newProfileId').value.trim();
+  if (!id) return;
+  const page_molds = {};
+  for (const [k, v] of Object.entries(moldsState)) {
+    if (v) page_molds['molde_' + k] = v;
+  }
+  if (!Object.keys(page_molds).length) {
+    document.getElementById('calStatus').textContent = 'Calibra al menos la Cara 1 antes de guardar.';
+    return;
+  }
+  const res = await fetch('/api/save_new_profile', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      profile_id: id,
+      profile_name: id,
+      model_pdf: document.getElementById('calPdf').value,
+      page_molds,
+    }),
+  }).then(r => r.json());
+  if (res.ok) {
+    document.getElementById('calStatus').textContent = 'Perfil guardado en ' + res.path;
+    const profiles = await fetch('/api/profiles').then(r => r.json());
+    document.getElementById('profileSelect').innerHTML = profiles.map(p => `<option value="${p}">${p}</option>`).join('');
+  }
+}
+
+async function loadInputFile() {
+  const f = document.getElementById('inputFile').value;
+  if (!f) return;
+  const res = await fetch('/api/input_content?file=' + encodeURIComponent(f)).then(r => r.json());
+  document.getElementById('mdContent').value = res.content || '';
+}
+
+async function compilePdf() {
+  const status = document.getElementById('compileStatus');
+  status.textContent = 'Compilando...';
+  const payload = {
+    markdown: document.getElementById('mdContent').value,
+    profile: document.getElementById('profileSelect').value,
+    plot_engine: document.getElementById('plotEngine').value,
+    noise_intensity: document.getElementById('noiseLevel').value,
+    preview: document.getElementById('previewMode').checked,
+  };
+  const res = await fetch('/api/compile', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) }).then(r => r.json());
+  if (res.pdf_id) {
+    status.textContent = 'Listo.';
+    document.getElementById('pdfViewer').src = '/api/pdf?id=' + res.pdf_id;
+  } else {
+    status.textContent = 'Error: ' + (res.error || 'desconocido');
+  }
+}
+
+function renderGlossary() {
+  document.getElementById('glossaryBody').innerHTML = glossaryData.prefixes.map((r, i) => `
+    <tr>
+      <td><input value="${r.prefix}" onchange="glossaryData.prefixes[${i}].prefix=this.value"></td>
+      <td><input value="${r.name}" onchange="glossaryData.prefixes[${i}].name=this.value"></td>
+      <td><input type="color" value="${r.color}" onchange="glossaryData.prefixes[${i}].color=this.value"></td>
+      <td><input value="${r.border_left||''}" onchange="glossaryData.prefixes[${i}].border_left=this.value"></td>
+      <td><input type="checkbox" ${r.bold_prefix?'checked':''} onchange="glossaryData.prefixes[${i}].bold_prefix=this.checked"></td>
+      <td><input type="checkbox" ${r.strip_prefix?'checked':''} onchange="glossaryData.prefixes[${i}].strip_prefix=this.checked"></td>
+      <td><button class="secondary" onclick="glossaryData.prefixes.splice(${i},1);renderGlossary()">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function addGlossaryRow() {
+  glossaryData.prefixes.push({ prefix: "Nuevo:", name: "nuevo", color: "#1e3a8a", border_left: "", bold_prefix: true, strip_prefix: false });
+  renderGlossary();
+}
+
+async function saveGlossary() {
+  await fetch('/api/glossary', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(glossaryData) });
+  document.getElementById('glossaryStatus').textContent = 'Glosario guardado.';
+}
+
+init();
+</script>
+</body>
+</html>

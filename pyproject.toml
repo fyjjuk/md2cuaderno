@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "md2cuaderno"
+version = "0.3.0"
+description = "Convierte archivos Markdown matemáticos en PDFs manuscritos calibrados para cuaderno físico."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "markdown>=3.5",
+    "pymupdf>=1.24",
+    "playwright>=1.45",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+    "networkx>=3.2",
+    "schemdraw>=0.23",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+md2cuaderno = "md2cuaderno.cli:main"
+md2cuaderno-studio = "md2cuaderno.studio.server:main"
+
+[tool.setuptools.packages.find]
+include = ["md2cuaderno*"]
+
+[tool.setuptools.package-data]
+md2cuaderno = [
+    "rendering/templates/*.html",
+    "rendering/static/*.css",
+    "rendering/static/*.js",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
